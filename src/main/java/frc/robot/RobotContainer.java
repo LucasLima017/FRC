@@ -71,10 +71,9 @@ public class RobotContainer {
         //joystick.rightBumper().whileTrue(new InstantCommand(() -> atirar.girarEsquerda(),atirar));
         //joystick.leftBumper().whileTrue(new RunCommand(() -> atirar.girarDireita()));
         joystick.rightTrigger().onTrue(new InstantCommand(() -> atirar.pegar(),atirar));
-        joystick.rightTrigger().onFalse(new InstantCommand(() -> atirar.cima(),atirar));
+        //joystick.rightTrigger().onFalse(new InstantCommand(() -> atirar.cima(),atirar));
         joystick.leftTrigger().onTrue(new InstantCommand(() -> atirar.solta(),atirar));
-        joystick.leftTrigger().onFalse(new InstantCommand(() -> atirar.cima(),atirar));
-        
+        joystick.leftTrigger().onFalse(new InstantCommand(() -> atirar.cima(),atirar));    
 
     }
 

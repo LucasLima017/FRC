@@ -30,13 +30,12 @@ public class atirador extends SubsystemBase {
 
   // --- MÉTODOS DE AÇÃO ---
   public void pegar() {
-    intp = -5; // Posição de pegar
+    intp = -3; // Posição de pegar
     Mbola = 0.30;
     this.esperandoPeca = true;
   }
 
   public void solta() {
-    intp = -5;
     Mbola = -0.5;
     this.esperandoPeca = false;
   }
