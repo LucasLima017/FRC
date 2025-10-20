@@ -24,7 +24,7 @@ public class atirador extends SubsystemBase {
   private boolean esperandoPeca = false;
 
   // PID e variáveis de estado
-  private static PIDController PIDintake = new PIDController(0.04, 0, 0);
+  private static PIDController PIDintake = new PIDController(0.05, 0, 0);
   public double intp = -30;
   public double Mbola = 0;
 
@@ -41,7 +41,7 @@ public class atirador extends SubsystemBase {
   }
 
   public void cima() {
-    intp = -21; // Posição de subida
+    intp = -19; // Posição de subida
     Mbola = 0.1;
     this.esperandoPeca = false; 
   }
@@ -62,6 +62,6 @@ public class atirador extends SubsystemBase {
     
     // Controle dos motores
     bola.set(Mbola);
-    ligar.set(MathUtil.clamp(PIDintake.calculate(ligar.getEncoder().getPosition(), intp), -0.5, 0.5));
+    ligar.set(MathUtil.clamp(PIDintake.calculate(ligar.getEncoder().getPosition(), intp), -0.8, 0.8));
   }
 }

@@ -29,6 +29,8 @@ import frc.robot.generated.TunerConstants;
 import frc.robot.subsystems.CommandSwerveDrivetrain;
 import frc.robot.subsystems.atirador;
 
+import com.pathplanner.lib.auto.AutoBuilder;
+
 public class RobotContainer {
 
     private final atirador atirar= new atirador();
