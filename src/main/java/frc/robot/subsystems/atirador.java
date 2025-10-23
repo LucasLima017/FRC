@@ -25,7 +25,7 @@ public class atirador extends SubsystemBase {
 
   // PID e variáveis de estado
   private static PIDController PIDintake = new PIDController(0.05, 0, 0);
-  public double intp = -30;
+  public double intp = -20;
   public double Mbola = 0;
 
   // --- MÉTODOS DE AÇÃO ---
@@ -43,6 +43,11 @@ public class atirador extends SubsystemBase {
   public void cima() {
     intp = -19; // Posição de subida
     Mbola = 0.1;
+    this.esperandoPeca = false; 
+  }
+  public void cima2() {
+    intp = -19; // Posição de subida
+    Mbola = 0;
     this.esperandoPeca = false; 
   }
 

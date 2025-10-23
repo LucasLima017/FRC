@@ -1,5 +1,14 @@
 package frc.robot.subsystems;
 
+import com.pathplanner.lib.auto.AutoBuilder;
+import com.pathplanner.lib.controllers.PPHolonomicDriveController;
+import com.pathplanner.lib.auto.NamedCommands;
+import com.pathplanner.lib.events.EventTrigger;
+
+import edu.wpi.first.wpilibj.DriverStation;
+import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
+import edu.wpi.first.wpilibj2.command.SubsystemBase;
+
 import static edu.wpi.first.units.Units.*;
 
 import java.util.function.Supplier;
@@ -13,9 +22,9 @@ import com.ctre.phoenix6.swerve.SwerveRequest;
 import edu.wpi.first.math.Matrix;
 import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Rotation2d;
+import edu.wpi.first.math.kinematics.ChassisSpeeds; // Importação necessária
 import edu.wpi.first.math.numbers.N1;
 import edu.wpi.first.math.numbers.N3;
-import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.DriverStation.Alliance;
 import edu.wpi.first.wpilibj.Notifier;
 import edu.wpi.first.wpilibj.RobotController;
@@ -24,11 +33,6 @@ import edu.wpi.first.wpilibj2.command.Subsystem;
 import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine;
 import frc.robot.RobotContainer;
 import frc.robot.generated.TunerConstants.TunerSwerveDrivetrain;
-
-// ... outros imports
-import com.pathplanner.lib.auto.AutoBuilder;
-import edu.wpi.first.wpilibj.DriverStation;
-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard; // Opcional, mas recomendado
 
 
 /**
@@ -52,12 +56,19 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
     private final SwerveRequest.SysIdSwerveSteerGains m_steerCharacterization = new SwerveRequest.SysIdSwerveSteerGains();
     private final SwerveRequest.SysIdSwerveRotation m_rotationCharacterization = new SwerveRequest.SysIdSwerveRotation();
 
+    /*
+     * Objeto de requisição reutilizável para definir velocidades
+     * field-centric usado pelo AutoBuilder do PathPlanner.
+     */
+    private final SwerveRequest.FieldCentric m_fieldCentricRequest = new SwerveRequest.FieldCentric();
+
+
     /* SysId routine for characterizing translation. This is used to find PID gains for the drive motors. */
     private final SysIdRoutine m_sysIdRoutineTranslation = new SysIdRoutine(
         new SysIdRoutine.Config(
-            null,        // Use default ramp rate (1 V/s)
+            null,       // Use default ramp rate (1 V/s)
             Volts.of(4), // Reduce dynamic step voltage to 4 V to prevent brownout
-            null,        // Use default timeout (10 s)
+            null,       // Use default timeout (10 s)
             // Log state with SignalLogger class
             state -> SignalLogger.writeString("SysIdTranslation_State", state.toString())
         ),
@@ -71,9 +82,9 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
     /* SysId routine for characterizing steer. This is used to find PID gains for the steer motors. */
     private final SysIdRoutine m_sysIdRoutineSteer = new SysIdRoutine(
         new SysIdRoutine.Config(
-            null,        // Use default ramp rate (1 V/s)
+            null,       // Use default ramp rate (1 V/s)
             Volts.of(7), // Use dynamic voltage of 7 V
-            null,        // Use default timeout (10 s)
+            null,       // Use default timeout (10 s)
             // Log state with SignalLogger class
             state -> SignalLogger.writeString("SysIdSteer_State", state.toString())
         ),
@@ -143,8 +154,8 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
      *
      * @param drivetrainConstants     Drivetrain-wide constants for the swerve drive
      * @param odometryUpdateFrequency The frequency to run the odometry loop. If
-     *                                unspecified or set to 0 Hz, this is 250 Hz on
-     *                                CAN FD, and 100 Hz on CAN 2.0.
+     * unspecified or set to 0 Hz, this is 250 Hz on
+     * CAN FD, and 100 Hz on CAN 2.0.
      * @param modules                 Constants for each specific module
      */
     public CommandSwerveDrivetrain(
@@ -167,14 +178,14 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
      *
      * @param drivetrainConstants       Drivetrain-wide constants for the swerve drive
      * @param odometryUpdateFrequency   The frequency to run the odometry loop. If
-     *                                  unspecified or set to 0 Hz, this is 250 Hz on
-     *                                  CAN FD, and 100 Hz on CAN 2.0.
+     * unspecified or set to 0 Hz, this is 250 Hz on
+     * CAN FD, and 100 Hz on CAN 2.0.
      * @param odometryStandardDeviation The standard deviation for odometry calculation
-     *                                  in the form [x, y, theta]ᵀ, with units in meters
-     *                                  and radians
+     * in the form [x, y, theta]ᵀ, with units in meters
+     * and radians
      * @param visionStandardDeviation   The standard deviation for vision calculation
-     *                                  in the form [x, y, theta]ᵀ, with units in meters
-     *                                  and radians
+     * in the form [x, y, theta]ᵀ, with units in meters
+     * and radians
      * @param modules                   Constants for each specific module
      */
     public CommandSwerveDrivetrain(
@@ -281,7 +292,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
      * @param visionRobotPoseMeters The pose of the robot as measured by the vision camera.
      * @param timestampSeconds The timestamp of the vision measurement in seconds.
      * @param visionMeasurementStdDevs Standard deviations of the vision pose measurement
-     *     in the form [x, y, theta]ᵀ, with units in meters and radians.
+     * in the form [x, y, theta]ᵀ, with units in meters and radians.
      */
     @Override
     public void addVisionMeasurement(
@@ -291,4 +302,60 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
     ) {
         super.addVisionMeasurement(visionRobotPoseMeters, Utils.fpgaToCurrentTime(timestampSeconds), visionMeasurementStdDevs);
     }
+
+    // =================================================================================
+    // =========== CORRIGIDO: MÉTODOS REQUERIDOS PELO PATHPLANNER AutoBuilder ==========
+    // =================================================================================
+
+    /**
+     * Retorna a pose atual do robô estimada pelo odômetro.
+     * (Requerido pelo PathPlanner AutoBuilder)
+     *
+     * @return A Pose2d atual do robô.
+     */
+    public Pose2d getPose() {
+        // CORRIGIDO: Acessa o campo público 'Pose' em vez do método 'getPose()'
+        return getState().Pose;
+    }
+
+    /**
+     * Reseta a odometria do robô para a pose fornecida.
+     * (Requerido pelo PathPlanner AutoBuilder)
+     *
+     * @param pose A Pose2d para a qual resetar a odometria.
+     */
+    public void resetPose(Pose2d pose) {
+        // CORRIGIDO: O método foi renomeado de 'seedFieldRelative' para 'resetPose'
+        // Este é um método da classe SwerveDrivetrain que esta classe estende.
+        super.resetPose(pose);
+    }
+
+    /**
+     * Retorna as velocidades atuais relativas ao chassi (robot-relative).
+     * (Requerido pelo PathPlanner AutoBuilder)
+     *
+     * @return Um objeto ChassisSpeeds representando as velocidades atuais.
+     */
+    public ChassisSpeeds getRobotRelativeSpeeds() {
+        // CORRIGIDO: Acessa o campo público 'Speeds' em vez do método 'getRobotRelativeSpeeds()'
+        return getState().Speeds;
+    }
+
+    /**
+     * Aplica as velocidades ChassisSpeeds relativas ao campo (field-relative).
+     * O AutoBuilder do PathPlanner chama este método para seguir a trajetória.
+     *
+     * @param speeds As velocidades field-relative ChassisSpeeds a serem aplicadas.
+     */
+    public void driveFieldRelative(ChassisSpeeds speeds) {
+        // CORRIGIDO: Define os campos públicos do objeto de requisição
+        // em vez de usar um método 'withSpeeds()' que não existe.
+        m_fieldCentricRequest.VelocityX = speeds.vxMetersPerSecond;       // Velocidade X (para frente)
+        m_fieldCentricRequest.VelocityY = speeds.vyMetersPerSecond;       // Velocidade Y (para esquerda)
+        m_fieldCentricRequest.RotationalRate = speeds.omegaRadiansPerSecond; // Rotação (sentido anti-horário)
+        
+        setControl(m_fieldCentricRequest);
+    }
+    
+    
 }
